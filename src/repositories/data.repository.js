@@ -5,8 +5,19 @@ const dbPath = path.join(process.cwd(), 'src/data/mock-db.json');
 const db = JSON.parse(fs.readFileSync(dbPath, 'utf-8'));
 
 export default {
-  getTerritories: async () => db.territories,
+  // shared
+  getCompany: async () => db.company,
   getDistricts: async () => db.districts,
-  getChannels: async () => db.channels,
-  getRecords: async () => db.records,
+
+  // retail
+  getRetailTerritories: async () => db.retail.territories,
+  getRetailChannels: async () => db.retail.channels,
+  getRetailRecords: async () => db.retail.records,
+
+  // wholesale
+  getWholesaleRegions: async () => db.wholesale.regions,
+  getWholesaleTms: async () => db.wholesale.tms,
+  getWholesaleSubChannels: async () => db.wholesale.subChannels,
+  getWholesaleRecords: async () => db.wholesale.records,
+  getWholesaleSitePages: async () => db.wholesale.sitePages,
 };

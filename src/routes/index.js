@@ -1,14 +1,14 @@
 import { Router } from 'express';
-import territoryRoutes from './territory.routes.js';
+import companyRoutes from './company.routes.js';
 import districtRoutes from './district.routes.js';
-import channelRoutes from './channel.routes.js';
-import recordRoutes from './record.routes.js';
+import retailRoutes from './retail.routes.js';
+import wholesaleRoutes from './wholesale.routes.js';
 
 const router = Router();
 
-router.use('/territories', territoryRoutes);
+router.use('/company', companyRoutes);
 router.use('/districts', districtRoutes);
-router.use('/channels', channelRoutes);
-router.use('/records', recordRoutes);
+router.use('/retail', retailRoutes);
+router.use('/wholesale', wholesaleRoutes);
 
 export default router;
