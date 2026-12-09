@@ -3,7 +3,7 @@ import {
   company, districts, retailChannels, retailTerritories,
   wholesaleRegions, wholesaleTms, wholesaleSubChannels, wholesaleSitePages,
 } from '../data/masters.js';
-import showrooms from '../data/showrooms.js';
+import showrooms from '../data/showroom.js';
 
 export default {
   getCompany: async () => company,

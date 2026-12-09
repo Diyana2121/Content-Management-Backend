@@ -1,5 +1,5 @@
-// The real etarget APIs. Services never call fetch themselves - only this file does.
-// If an API changes (new parameters, new URL), this is the only file to edit.
+// The real target APIs. Services never call fetch themselves - only this file does.
+// If an API changes (new parameters, new URL, new key), this is the only file to edit.
 import env from '../config/env.js';
 
 // answers are kept for a few minutes, and an old answer is still used if the API is down
@@ -14,7 +14,10 @@ async function get(path, query) {
   if (hit && hit.expires > Date.now()) return hit.answer;
 
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    const res = await fetch(url, {
+      headers: { 'x-api-key': env.apiKey },
+      signal: AbortSignal.timeout(15000),
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const answer = await res.json();
     if (answer.status !== 'SUCCESS') throw new Error(`status ${answer.status}`);
@@ -22,10 +25,10 @@ async function get(path, query) {
     return answer;
   } catch (err) {
     if (hit) {
-      console.warn(`etarget ${url.pathname} failed (${err.message}), using the last answer`);
+      console.warn(`API ${url.pathname} failed (${err.message}), using the last answer`);
       return hit.answer;
     }
-    throw new Error(`etarget ${url.pathname} failed: ${err.message}`);
+    throw new Error(`API ${url.pathname} failed: ${err.message}`);
   }
 }
 

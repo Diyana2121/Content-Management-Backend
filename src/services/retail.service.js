@@ -1,5 +1,5 @@
 import masters from '../repositories/masters.repository.js';
-import etarget from '../repositories/etarget.repository.js';
+import api from '../repositories/api.repository.js';
 import { normalizeRow, summarize, statusOf, overallFromMonthly, byValuePct } from '../utils/calc.js';
 
 // territory list for the frontend (the EPF is internal)
@@ -17,7 +17,7 @@ export async function getChannels() {
 // One TM's showrooms, each one with its channel and district from the showroom master
 async function loadTerritorySites(territory, params, showroomByCode) {
   if (!territory.tmCode) return []; // EPF not known yet
-  const answer = await etarget.getTmSite({ tmCode: territory.tmCode, ...params });
+  const answer = await api.getTmSite({ tmCode: territory.tmCode, ...params });
   return answer.data.map((row) => {
     const site = normalizeRow(row);
     const info = showroomByCode.get(site.code);
@@ -55,7 +55,7 @@ async function loadAllSites(params) {
 // Retail MTD / YTD summary: overall KPIs + channels + the 10 territories
 export async function getSummary({ period, year, month }) {
   const [monthly, channels, { territories, sites, errors }] = await Promise.all([
-    etarget.getMainChannelMonthly({ channel: 501, year, month }),
+    api.getMainChannelMonthly({ channel: 501, year, month }),
     masters.getRetailChannels(),
     loadAllSites({ period, year, month }),
   ]);

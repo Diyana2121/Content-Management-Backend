@@ -7,6 +7,6 @@ export default {
 
   // the etarget APIs (all GET, no login)
   apiBaseUrl: process.env.API_BASE_URL || 'http://etarget.dsisamson.com',
-  // the TV refreshes all day, so an API answer is reused for this many seconds
+  apiKey: process.env.API_KEY,  // the TV refreshes all day, so an API answer is reused for this many seconds
   cacheSeconds: Number(process.env.CACHE_SECONDS) || 300,
 };

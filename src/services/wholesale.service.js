@@ -1,5 +1,5 @@
 import masters from '../repositories/masters.repository.js';
-import etarget from '../repositories/etarget.repository.js';
+import api from '../repositories/api.repository.js';
 import { normalizeRow, summarize, overallFromMonthly, byValuePct } from '../utils/calc.js';
 
 export async function getRegions() {
@@ -30,7 +30,7 @@ async function loadCells({ period, year, month }) {
   const tmByCode = new Map(tms.map((tm) => [tm.tmCode, tm]));
 
   const results = await Promise.allSettled(
-    subChannels.map((sc) => etarget.getSubChannelTm({ subChannel: sc.apiCode, period, year, month }))
+    subChannels.map((sc) => api.getSubChannelTm({ subChannel: sc.apiCode, period, year, month }))
   );
 
   const cells = [];
@@ -69,7 +69,7 @@ const tmRow = (tm, cells) => ({
 // Wholesale MTD / YTD summary: overall KPIs, sub-channels, regions and all TMs
 export async function getSummary({ period, year, month }) {
   const [monthly, data, regions] = await Promise.all([
-    etarget.getMainChannelMonthly({ channel: 500, year, month }),
+    api.getMainChannelMonthly({ channel: 500, year, month }),
     loadCells({ period, year, month }),
     masters.getWholesaleRegions(),
   ]);
@@ -116,7 +116,7 @@ export async function getTmDetail(tmId, { period, year, month }) {
 
   const [{ cells: all, subChannels, errors }, sitesAnswer] = await Promise.all([
     loadCells({ period, year, month }),
-    etarget.getTmSite({ tmCode: tm.tmCode, period, year, month }),
+    api.getTmSite({ tmCode: tm.tmCode, period, year, month }),
   ]);
   const cells = all.filter((c) => c.tmId === tmId);
   const sites = sitesAnswer.data
@@ -144,7 +144,7 @@ export async function getSitePages({ period, year, month }) {
         // manager's EPF not known yet: the page is listed, but without numbers
         return { ...page, pending: true, sites: sites.map((s) => ({ ...s, ...summarize([]) })), ...summarize([]) };
       }
-      const answer = await etarget.getTmSite({ tmCode: managerTmCode, period, year, month });
+      const answer = await api.getTmSite({ tmCode: managerTmCode, period, year, month });
       const byCode = new Map(answer.data.map(normalizeRow).map((s) => [s.code, s]));
       const rows = sites.map((s) => ({ ...s, ...summarize(byCode.has(s.code) ? [byCode.get(s.code)] : []) }));
       const found = sites.filter((s) => byCode.has(s.code)).map((s) => byCode.get(s.code));

@@ -1,5 +1,5 @@
 import masters from '../repositories/masters.repository.js';
-import etarget from '../repositories/etarget.repository.js';
+import api from '../repositories/api.repository.js';
 import { overallFromMonthly } from '../utils/calc.js';
 
 export async function getCompany() {
@@ -10,8 +10,8 @@ export async function getCompany() {
 export async function getOverview({ period, year, month }) {
   const [company, retail, wholesale] = await Promise.all([
     masters.getCompany(),
-    etarget.getMainChannelMonthly({ channel: 501, year, month }),
-    etarget.getMainChannelMonthly({ channel: 500, year, month }),
+    api.getMainChannelMonthly({ channel: 501, year, month }),
+    api.getMainChannelMonthly({ channel: 500, year, month }),
   ]);
   return {
     period, year, month,
