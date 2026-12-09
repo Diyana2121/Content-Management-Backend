@@ -1,31 +1,35 @@
 import * as wholesaleService from '../services/wholesale.service.js';
-import { sendList } from '../utils/respond.js';
+import { sendList, sendOne } from '../utils/respond.js';
+import { withPeriod } from '../utils/period.js';
 
 export async function listRegions(req, res) {
-  const data = await wholesaleService.getRegions();
-  sendList(res, data);
+  sendList(res, await wholesaleService.getRegions());
 }
 
 export async function listTms(req, res) {
-  const { regionId } = req.query;
-
-  const data = await wholesaleService.getTms({ regionId });
-  sendList(res, data);
+  sendList(res, await wholesaleService.getTms({ regionId: req.query.regionId }));
 }
 
 export async function listSubChannels(req, res) {
-  const data = await wholesaleService.getSubChannels();
-  sendList(res, data);
+  sendList(res, await wholesaleService.getSubChannels());
 }
 
-export async function listRecords(req, res) {
-  const { regionId, tmId, subChannelId, districtId } = req.query;
+export const getSummary = withPeriod(async (req, res, params) => {
+  sendOne(res, await wholesaleService.getSummary(params));
+});
 
-  const data = await wholesaleService.getRecords({ regionId, tmId, subChannelId, districtId });
-  sendList(res, data);
-}
+export const getRegion = withPeriod(async (req, res, params) => {
+  const data = await wholesaleService.getRegionDetail(req.params.id, params);
+  if (!data) return res.status(404).json({ success: false, message: 'Region not found' });
+  sendOne(res, data);
+});
 
-export async function listSitePages(req, res) {
-  const data = await wholesaleService.getSitePages();
-  sendList(res, data);
-}
+export const getTm = withPeriod(async (req, res, params) => {
+  const data = await wholesaleService.getTmDetail(req.params.id, params);
+  if (!data) return res.status(404).json({ success: false, message: 'TM not found' });
+  sendOne(res, data);
+});
+
+export const listSitePages = withPeriod(async (req, res, params) => {
+  sendList(res, await wholesaleService.getSitePages(params));
+});

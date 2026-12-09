@@ -1,19 +1,21 @@
 import * as retailService from '../services/retail.service.js';
-import { sendList } from '../utils/respond.js';
+import { sendList, sendOne } from '../utils/respond.js';
+import { withPeriod } from '../utils/period.js';
 
 export async function listTerritories(req, res) {
-  const data = await retailService.getTerritories();
-  sendList(res, data);
+  sendList(res, await retailService.getTerritories());
 }
 
 export async function listChannels(req, res) {
-  const data = await retailService.getChannels();
-  sendList(res, data);
+  sendList(res, await retailService.getChannels());
 }
 
-export async function listRecords(req, res) {
-  const { territoryId, channelId, districtId } = req.query;
+export const getSummary = withPeriod(async (req, res, params) => {
+  sendOne(res, await retailService.getSummary(params));
+});
 
-  const data = await retailService.getRecords({ territoryId, channelId, districtId });
-  sendList(res, data);
-}
+export const getTerritory = withPeriod(async (req, res, params) => {
+  const data = await retailService.getTerritoryDetail(req.params.id, params);
+  if (!data) return res.status(404).json({ success: false, message: 'Territory not found' });
+  sendOne(res, data);
+});

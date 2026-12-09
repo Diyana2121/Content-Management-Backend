@@ -1,5 +1,5 @@
-import dataRepository from '../repositories/data.repository.js';
+import masters from '../repositories/masters.repository.js';
 
 export async function getAllDistricts() {
-  return dataRepository.getDistricts();
+  return masters.getDistricts();
 }

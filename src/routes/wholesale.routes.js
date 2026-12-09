@@ -1,11 +1,15 @@
 import { Router } from 'express';
-import { listRegions, listTms, listSubChannels, listRecords, listSitePages } from '../controllers/wholesale.controller.js';
+import {
+  listRegions, listTms, listSubChannels, getSummary, getRegion, getTm, listSitePages,
+} from '../controllers/wholesale.controller.js';
 
 const router = Router();
 router.get('/regions', listRegions);
+router.get('/regions/:id', getRegion);
 router.get('/tms', listTms);
+router.get('/tms/:id', getTm);
 router.get('/sub-channels', listSubChannels);
-router.get('/records', listRecords);
+router.get('/summary', getSummary);
 router.get('/site-pages', listSitePages);
 
 export default router;
