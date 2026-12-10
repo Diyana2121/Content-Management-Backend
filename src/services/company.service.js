@@ -15,7 +15,7 @@ export async function getOverview({ period, year, month }) {
   ]);
   return {
     period, year, month,
-    retail: { ...company.retail, overall: overallFromMonthly(retail, { period, month }) },
-    wholesale: { ...company.wholesale, overall: overallFromMonthly(wholesale, { period, month }) },
+    retail: { ...company.retail, overall: overallFromMonthly(retail, { period, year, month }) },
+    wholesale: { ...company.wholesale, overall: overallFromMonthly(wholesale, { period, year, month }) },
   };
 }

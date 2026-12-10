@@ -11,5 +11,6 @@ router.get('/tms/:id', getTm);
 router.get('/sub-channels', listSubChannels);
 router.get('/summary', getSummary);
 router.get('/site-pages', listSitePages);
+router.get('/site-template', getSiteTemplate);
 
 export default router;

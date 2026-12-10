@@ -45,7 +45,6 @@ export const retailChannels = [
 ];
 
 // tmCode = the TM's EPF in the etarget APIs (DSS + EPF number padded to 6 digits)
-// T11 (Special Sales): EPF not known yet, so tmCode is null and the territory is skipped.
 export const retailTerritories = [
   { id: 'T01', name: 'Territory 01', tm: 'Isuru Sampath', tmCode: 'DSS002591', kind: 'premier-ebo', districtIds: [] },
   { id: 'T02', name: 'Territory 02', tm: 'Chaminda Silva', tmCode: 'DSS008922', kind: 'regular', districtIds: ['LK-11'] },
@@ -57,7 +56,7 @@ export const retailTerritories = [
   { id: 'T08', name: 'Territory 08', tm: 'Yohan Chinthaka', tmCode: 'DSS008981', kind: 'regular', districtIds: ['LK-91', 'LK-13'] },
   { id: 'T09', name: 'Territory 09', tm: 'Yohan Shalinda', tmCode: 'DSS008139', kind: 'regular', districtIds: ['LK-51', 'LK-52', 'LK-82', 'LK-81'] },
   { id: 'T10', name: 'Territory 10', tm: 'N. Mangaleshwaran', tmCode: 'DSS006447', kind: 'regular', districtIds: ['LK-71', 'LK-72', 'LK-53', 'LK-42', 'LK-45', 'LK-44', 'LK-41'] },
-  { id: 'T11', name: 'Territory 11', tm: 'Mr. Chandima Sumanadasa', tmCode: null, kind: 'special-sales', districtIds: [] },
+  { id: 'T11', name: 'Territory 11', tm: 'Mr. Chandima Sumanadasa', tmCode: 'DSS002750', kind: 'special-sales', districtIds: [] },
 ];
 
 /* ---------------- WHOLESALE ---------------- */
@@ -88,11 +87,11 @@ export const wholesaleSubChannels = [
   { id: 'institutional', name: 'Institutional', apiCode: '558-500' },
 ];
 
-// The MBO and Institutional pages. managerTmCode = the manager's EPF in tm-site (not known yet).
+// The MBO and Institutional pages. 
 // Site numbers are read from tm-site for managerTmCode, matched by the site code.
 export const wholesaleSitePages = [
   {
-    id: 'mbo', subChannelId: 'mbo', title: 'MBO', manager: 'Madhushan Adithya', role: 'SM', managerTmCode: null,
+    id: 'mbo', subChannelId: 'mbo', title: 'MBO', manager: 'Madhushan Adithya', role: 'SM', managerTmCode: 'DSS008756',
     sites: [
       { code: '53801', name: 'RA-MULTI BRANDED OUTLET 1' },
       { code: '53802', name: 'RA-MULTI BRANDED OUTLET 2' },
@@ -100,7 +99,7 @@ export const wholesaleSitePages = [
     ],
   },
   {
-    id: 'institutional', subChannelId: 'institutional', title: 'Institutional Sales', manager: 'Ruvini Wadasinghe', role: 'SM', managerTmCode: null,
+    id: 'institutional', subChannelId: 'institutional', title: 'Institutional Sales', manager: 'Ruvini Wadasinghe', role: 'SM', managerTmCode: 'DSS007447',
     sites: [
       { code: '53805', name: 'RA-OUTSIDE INSTITUTIONAL SALES' },
       { code: '53806', name: 'RA-GIFT VOUCHER SALES' },

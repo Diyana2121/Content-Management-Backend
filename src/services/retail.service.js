@@ -1,5 +1,6 @@
 import masters from '../repositories/masters.repository.js';
 import api from '../repositories/api.repository.js';
+import {loadRows} from '../services/rows.js'
 import { normalizeRow, summarize, statusOf, overallFromMonthly, byValuePct } from '../utils/calc.js';
 
 // territory list for the frontend (the EPF is internal)
@@ -17,15 +18,20 @@ export async function getChannels() {
 // One TM's showrooms, each one with its channel and district from the showroom master
 async function loadTerritorySites(territory, params, showroomByCode) {
   if (!territory.tmCode) return []; // EPF not known yet
-  const answer = await api.getTmSite({ tmCode: territory.tmCode, ...params });
-  return answer.data.map((row) => {
-    const site = normalizeRow(row);
+  const rows = await loadRows(
+    (q) => api.getTmSite({ tmCode: territory.tmCode, ...q }),
+    params
+  );
+  const ownDistrict = territory.districtIds.length === 1 ? territory.districtIds[0] : null;
+    // every showroom of the Special Sales territory is in the Special Sales channel
+  const ownChannel = territory.kind === 'special-sales' ? 'specialSale' : null;
+  return rows.map((site) => {
     const info = showroomByCode.get(site.code);
     return {
       ...site,
       territoryId: territory.id,
-      channelId: info?.channelId ?? null,
-      districtId: info?.districtId ?? null,
+      channelId: info?.channelId ?? ownChannel,
+      districtId: info?.districtId ?? ownDistrict,
     };
   });
 }
@@ -79,11 +85,13 @@ export async function getSummary({ period, year, month }) {
 
   return {
     period, year, month,
-    overall: overallFromMonthly(monthly, { period, month }),
+    overall: overallFromMonthly(monthly, { period, year, month }),
     channels: channelRows,
     territories: territoryRows,
-    // showroom codes missing from src/data/showrooms.js (add them there)
-    unmappedCodes: [...new Set(sites.filter((s) => !s.channelId).map((s) => s.code))],
+    // showrooms missing from src/data/showroom.js (add them there: code, channel, district)
+    unmappedSites: sites
+      .filter((s) => !s.channelId)
+      .map((s) => ({ territoryId: s.territoryId, code: s.code, name: s.name })),
     errors,
   };
 }
@@ -135,4 +143,22 @@ export async function getTerritoryDetail(territoryId, { period, year, month }) {
     // showrooms whose code is not in the showroom master yet
     unclassifiedSites: sites.filter((s) => !s.channelId).map(siteCard),
   };
+}
+
+
+// Paste-ready rows for src/data/showroom.js: every showroom the master does not know yet.
+// Replace each '?' with the channel (retail1 | retail2 | franchisee | factoryOutlets).
+export async function getShowroomTemplate({ period, year, month }) {
+  const { territories, sites } = await loadAllSites({ period, year, month });
+  const lines = [];
+  territories.forEach((t) => {
+    const missing = sites.filter((s) => s.territoryId === t.id && !s.channelId);
+    if (!missing.length) return;
+    lines.push(`  // ${t.name}`);
+    missing.forEach((s) => {
+      const district = s.districtId ? `'${s.districtId}'` : 'null';
+      lines.push(`  ['${s.code}', '?', ${district}], // ${s.name}`);
+    });
+  });
+  return lines.join('\n');
 }

@@ -18,7 +18,7 @@ export const growth = (actual, last) =>
 export const statusOf = (p) =>
   p == null ? 'na' : p >= 100 ? 'green' : p >= 90 ? 'yellow' : 'red';
 
-export const sumOf = (rows, key) => rows.reduce((total, r) => total + r[key], 0);
+export const sumOf = (rows, key) => rows.reduce((total, r) => total + (r[key] || 0), 0);
 
 // One API row (a site or a TM) -> clean numbers
 export const normalizeRow = (row) => ({
@@ -30,6 +30,58 @@ export const normalizeRow = (row) => ({
   volActual: toNumber(row.achievement_qty),
 });
 
+/* ---------------- RUN RATE ---------------- */
+// Company formula (wholesale): achievement / what the target says it should be by now.
+//   Daily target     = monthly target / weekdays of the month
+//   MTD run rate     = month achievement / (weekdays so far x daily target)
+//   YTD run rate     = (past months + this month achievement) / (past months' targets + weekdays so far x daily target)
+
+// Mon-Fri counts as a weekday (public holidays are not removed)
+const isWeekday = (d) => d.getDay() >= 1 && d.getDay() <= 5;
+
+const countWeekdays = (from, to) => {
+  let n = 0;
+  for (const d = new Date(from); d < to; d.setDate(d.getDate() + 1)) if (isWeekday(d)) n++;
+  return n;
+};
+
+// total = weekdays of the month, elapsed = weekdays gone so far (today counts).
+// A finished month has elapsed = total, a month that has not started has elapsed = 0.
+export const monthWeekdays = ({ year, month }, today = new Date()) => {
+  const start = new Date(year, month - 1, 1);
+  const end = new Date(year, month, 1);                     // 1st day of the next month
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  const upTo = tomorrow >= end ? end : tomorrow > start ? tomorrow : start;
+  return { total: countWeekdays(start, end), elapsed: countWeekdays(start, upTo) };
+};
+
+// What should have been achieved by now: daily target x weekdays so far
+export const plannedToDate = (monthTarget, w) =>
+  w.total > 0 ? (monthTarget / w.total) * w.elapsed : 0;
+
+// Run rate %. No planned target means "not available" (null)
+export const runRatePct = (actual, planned) =>
+  planned > 0 ? Math.round((actual / planned) * 100) : null;
+
+// up = on or above the plan (100 or more), down = behind, na = not available
+export const trendOf = (rate) => (rate == null ? 'na' : rate >= 100 ? 'up' : 'down');
+
+// Adds valPlanned / volPlanned to a row: the target that should be reached by now.
+//   MTD: daily target x weekdays so far
+//   YTD: past months' targets + this month's plan so far
+// monthRow = the same row read with period=mtd (YTD only: it holds this month's own target)
+export const addPlan = (row, { period, year, month }, monthRow = row) => {
+  const w = monthWeekdays({ year, month });
+  const plan = (key) =>
+    period === 'mtd'
+      ? plannedToDate(row[key], w)
+      : row[key] - monthRow[key] + plannedToDate(monthRow[key], w);
+  return { ...row, valPlanned: plan('valTarget'), volPlanned: plan('volTarget') };
+};
+
+// April = 0 ... March = 11 (the financial year order)
+const fyIndex = (m) => (m + 8) % 12;
+
 // Many rows -> one total. The % comes from the TOTALS, never from adding row %s.
 export const summarize = (rows) => {
   const valTarget = sumOf(rows, 'valTarget');
@@ -38,16 +90,26 @@ export const summarize = (rows) => {
   const volActual = sumOf(rows, 'volActual');
   const valPct = pct(valActual, valTarget);
   const volPct = pct(volActual, volTarget);
+  // run rate = actual / what the plan says should be done by now (rows made by addPlan)
+  const valRunRate = runRatePct(valActual, sumOf(rows, 'valPlanned'));
+  const volRunRate = runRatePct(volActual, sumOf(rows, 'volPlanned'));
+
+  const valLastYear = sumOf(rows, 'valLastYear');
+  const volLastYear = sumOf(rows, 'volLastYear');
   return {
     count: rows.length,
     valTarget, valActual, valPct, valStatus: statusOf(valPct),
     volTarget, volActual, volPct, volStatus: statusOf(volPct),
+    valRunRate, valTrend: trendOf(valRunRate),
+    volRunRate, volTrend: trendOf(volRunRate),
+    valLastYear, valGrowth: growth(valActual, valLastYear),
+    volLastYear, volGrowth: growth(volActual, volLastYear),
   };
 };
 
 // main-channel-monthly-wise answer -> the overall KPIs with growth.
 // MTD = the requested month's row, YTD = all the months added together.
-export const overallFromMonthly = (answer, { period, month }) => {
+export const overallFromMonthly = (answer, { period, year, month }) => {
   const months = answer.data.map((r) => ({
     month: Number(r.month),
     valTarget: toNumber(r.target),
@@ -62,8 +124,19 @@ export const overallFromMonthly = (answer, { period, month }) => {
   const t = summarize(rows);
   const valLastYear = sumOf(rows, 'valLastYear');
   const volLastYear = sumOf(rows, 'volLastYear');
+
+  // run rate: MTD plan = this month only, YTD plan = past months' targets + this month's plan so far
+  const w = monthWeekdays({ year, month });
+  const current = months.find((r) => r.month === month) ?? { valTarget: 0, volTarget: 0 };
+  const past = period === 'mtd' ? [] : months.filter((r) => fyIndex(r.month) < fyIndex(month));
+  const planned = (key) => sumOf(past, key) + plannedToDate(current[key], w);
+
+  const valRunRate = runRatePct(t.valActual, planned('valTarget'));
+  const volRunRate = runRatePct(t.volActual, planned('volTarget'));
   return {
     ...t,
+    valRunRate, valTrend: trendOf(valRunRate),
+    volRunRate, volTrend: trendOf(volRunRate),
     valLastYear, valGrowth: growth(t.valActual, valLastYear),
     volLastYear, volGrowth: growth(t.volActual, volLastYear),
   };

@@ -19,3 +19,7 @@ export const getTerritory = withPeriod(async (req, res, params) => {
   if (!data) return res.status(404).json({ success: false, message: 'Territory not found' });
   sendOne(res, data);
 });
+
+export const getShowroomTemplate = withPeriod(async (req, res, params) => {
+  res.type('text/plain').send(await retailService.getShowroomTemplate(params));
+});

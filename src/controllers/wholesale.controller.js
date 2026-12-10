@@ -33,3 +33,7 @@ export const getTm = withPeriod(async (req, res, params) => {
 export const listSitePages = withPeriod(async (req, res, params) => {
   sendList(res, await wholesaleService.getSitePages(params));
 });
+
+export const getSiteTemplate = withPeriod(async (req, res, params) => {
+  res.type('text/plain').send(await wholesaleService.getSiteTemplate(params));
+});

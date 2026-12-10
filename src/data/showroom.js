@@ -1,6 +1,6 @@
 // SHOWROOM MASTER: which channel and district each showroom code belongs to.
 // The tm-site API only sends the code, so a code that is missing here is reported in
-// "unmappedCodes" in /api/retail/summary - add it to this list and it is counted.
+// "unmappedSites" in /api/retail/summary - add it to this list and it is counted.
 //
 // channelId: retail1 | retail2 | franchisee | factoryOutlets | specialSale
 // Format: [code, channelId, districtId]
