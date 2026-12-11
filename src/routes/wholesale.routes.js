@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {
-  listRegions, listTms, listSubChannels, getSummary, getRegion, getTm, listSitePages,
+  listRegions, listTms, listSubChannels, getSummary, getRegion, getTm, listSitePages,getSiteTemplate
 } from '../controllers/wholesale.controller.js';
 
 const router = Router();

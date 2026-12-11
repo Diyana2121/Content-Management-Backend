@@ -2,6 +2,7 @@ import masters from '../repositories/masters.repository.js';
 import api from '../repositories/api.repository.js';
 import {loadRows} from '../services/rows.js'
 import { normalizeRow, summarize, overallFromMonthly, byValuePct } from '../utils/calc.js';
+import { jsonLines } from '../utils/json.js';
 
 export async function getRegions() {
   return masters.getWholesaleRegions();
@@ -50,8 +51,8 @@ async function loadCells({ period, year, month }) {
     }
     r.value.forEach((cell) => {
       const tm = tmByCode.get(cell.code);
-      if (!tm) return unknownTmCodes.add(cell.code);
-      cells.push({ ...cell, tmId: tm.id, regionId: tm.regionId, subChannelId: sc.id });
+      if (!tm) unknownTmCodes.add(cell.code);
+      cells.push({ ...cell, tmId: tm?.id, regionId: tm?.regionId ?? null, tmName: tm?.name ?? null, subChannelId: sc.id });
     });
   });
   return { cells, subChannels, tms, errors, unknownTmCodes: [...unknownTmCodes] };
@@ -65,7 +66,7 @@ const subChannelCards = (subChannels, cells) =>
   }));
 
 const tmRow = (tm, cells) => ({
-  id: tm.id, name: tm.name, regionId: tm.regionId, base: tm.base,
+  id: tm.id, name: tm.name, regionId: tm.regionId,
   ...summarize(cells.filter((c) => c.tmId === tm.id)),
 });
 
@@ -137,7 +138,7 @@ export async function getTmDetail(tmId, { period, year, month }) {
   }));
 
   return {
-    id: tm.id, name: tm.name, regionId: tm.regionId, base: tm.base, districtIds: tm.districtIds,
+    id: tm.id, name: tm.name, regionId: tm.regionId, districtIds: tm.districtIds,
     period, year, month,
     ...summarize(cells),
     subChannels: cards,
@@ -148,47 +149,43 @@ export async function getTmDetail(tmId, { period, year, month }) {
   };
 }
 
-// Paste-ready rows for wholesaleSites.js: every TM site that is not in the master yet
+// The whole new wholesale-sites.json: the rows already there + every TM site that is not in it yet
 export async function getSiteTemplate({ period, year, month }) {
-  const [tms, siteMaster] = await Promise.all([masters.getWholesaleTms(), masters.getWholesaleSites()]);
-  const known = new Set(siteMaster.map((s) => s.code));
+  const [tms, raw] = await Promise.all([masters.getWholesaleTms(), masters.getWholesaleSitesRaw()]);
+  const known = new Set(raw.map((s) => s.code));
   const results = await Promise.allSettled(
     tms.map((tm) => api.getTmSite({ tmCode: tm.tmCode, period, year, month }))
   );
-  const lines = [];
-  const seen = new Set();
+  const added = new Map();
   results.forEach((r, i) => {
-    const tm = tms[i];
-    if (r.status === 'rejected') return lines.push(`  // ${tm.id} ${tm.name}: API failed (${r.reason.message})`);
-    const missing = r.value.data.filter((s) => !known.has(String(s.code)) && !seen.has(String(s.code)));
-    if (!missing.length) return;
-    lines.push(`  // ${tm.id} ${tm.name}`);
-    missing.forEach((s) => {
-      seen.add(String(s.code));
-      lines.push(`  ['${s.code}', '?'], // ${String(s.description).trim()}`);
+    if (r.status === 'rejected') return;
+    r.value.data.forEach((s) => {
+      const code = String(s.code);
+      if (!known.has(code) && !added.has(code)) {
+        added.set(code, { code, name: String(s.description).trim(), subChannelId: '?', tmId: tms[i].id });
+      }
     });
   });
-  return lines.join('\n');
+  return jsonLines([...raw, ...added.values()]);
 }
 
-// MBO and Institutional pages: the manager and the numbers of each listed site
+// MBO and Institutional pages: numbers from the sub-channel API (556-500 / 558-500),
+// manager from employees.json, rows = whatever the API returns for that sub-channel
 export async function getSitePages({ period, year, month }) {
-  const pages = await masters.getWholesaleSitePages();
-
-  return Promise.all(
-    pages.map(async ({ managerTmCode, sites, ...page }) => {
-      if (!managerTmCode) {
-        // manager's EPF not known yet: the page is listed, but without numbers
-        return { ...page, pending: true, sites: sites.map((s) => ({ ...s, ...summarize([]) })), ...summarize([]) };
-      }
-      const managerRows = await loadRows(
-        (q) => api.getTmSite({ tmCode: managerTmCode, ...q }),
-        { period, year, month }
-      );
-      const byCode = new Map(managerRows.map((s) => [s.code, s]));
-      const rows = sites.map((s) => ({ ...s, ...summarize(byCode.has(s.code) ? [byCode.get(s.code)] : []) }));
-      const found = sites.filter((s) => byCode.has(s.code)).map((s) => byCode.get(s.code));
-      return { ...page, pending: false, ...summarize(found), sites: rows };
-    })
-  );
+  const [{ cells, errors }, pages] = await Promise.all([
+    loadCells({ period, year, month }),
+    masters.getWholesalePages(),
+  ]);
+  return pages.map(({ subChannelId, ...page }) => {
+    const own = cells.filter((c) => c.subChannelId === subChannelId);
+    return {
+      id: subChannelId, subChannelId, ...page,
+      period, year, month,
+      ...summarize(own),
+      sites: own
+        .map((c) => ({ code: c.code, name: c.tmName ?? c.name, ...summarize([c]) }))
+        .sort(byValuePct),
+      errors: errors.filter((e) => e.subChannelId === subChannelId),
+    };
+  });
 }

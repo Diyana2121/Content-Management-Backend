@@ -12,10 +12,10 @@ export async function loadRows(fetch, { period, year, month }) {
 
   // answer -> Map of code -> clean row
   const byCode = (list) => 
-    new Map((list?.data ?? [].map((r) => {
+    new Map((list?.data ?? []).map((r) => {
       const row = normalizeRow(r);
       return [row.code, row];
-    })));
+    }));
   
   const monthByCode = byCode(monthAnswer);
   const lastByCode = byCode(lastAnswer);

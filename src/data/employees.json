@@ -1,0 +1,49 @@
+{
+  "company": {
+    "retail": {
+      "headName": "Haritha Indeepa",
+      "headTitle": "Head of Retail",
+      "territoryManagerCount": 12,
+      "headEpf": "DSS008262"
+    },
+    "wholesale": {
+      "headName": "Raj Kumar",
+      "headTitle": "Head of Wholesale",
+      "territoryManagerCount": 10,
+      "headEpf": "DSS009117"
+    }
+  },
+  "retailTerritories": [
+    {"id": "T01", "name": "Territory 01", "tm": "Isuru Sampath", "tmCode": "DSS002591", "districtIds": []},
+    {"id": "T02", "name": "Territory 02", "tm": "Chaminda Silva", "tmCode": "DSS008922", "districtIds": ["LK-11"]},
+    {"id": "T03", "name": "Territory 03", "tm": "Sandun Weerathunga", "tmCode": "DSS005397", "districtIds": ["LK-11"]},
+    {"id": "T04", "name": "Territory 04", "tm": "Ranga Mahesh", "tmCode": "DSS003216", "districtIds": ["LK-12"]},
+    {"id": "T05", "name": "Territory 05", "tm": "Gayan Chinthana", "tmCode": "DSS008988", "districtIds": ["LK-61", "LK-62", "LK-92"]},
+    {"id": "T06", "name": "Territory 06", "tm": "Anoj Perera", "tmCode": "DSS002339", "districtIds": ["LK-21", "LK-23", "LK-22"]},
+    {"id": "T07", "name": "Territory 07", "tm": "Roshan Amaraweera", "tmCode": "DSS004311", "districtIds": ["LK-31", "LK-32", "LK-33"]},
+    {"id": "T08", "name": "Territory 08", "tm": "Yohan Chinthaka", "tmCode": "DSS008981", "districtIds": ["LK-91", "LK-13"]},
+    {"id": "T09", "name": "Territory 09", "tm": "Yohan Shalinda", "tmCode": "DSS008139", "districtIds": ["LK-51", "LK-52", "LK-82", "LK-81"]},
+    {"id": "T10", "name": "Territory 10", "tm": "N. Mangaleshwaran", "tmCode": "DSS006447", "districtIds": ["LK-71", "LK-72", "LK-53", "LK-42", "LK-45", "LK-44", "LK-41"]},
+    {"id": "T11", "name": "Territory 11", "tm": "Mr. Chandima Sumanadasa", "tmCode": "DSS002750", "districtIds": []}
+  ],
+  "wholesaleRegions": [
+    {"id": "R1", "name": "Region 1", "manager": "Mr. Buddika Udakara", "managerEpf": "DSS002983"},
+    {"id": "R2", "name": "Region 2", "manager": "Mr. Amitha Samarasinghe", "managerEpf": "DSS002184"}
+  ],
+  "wholesaleTms": [
+    {"id": "TM01", "name": "N. Nithiyawarman", "tmCode": "DSS008262", "regionId": "R2", "districtIds": ["LK-11"]},
+    {"id": "TM02", "name": "Sisira Wijesinghe", "tmCode": "DSS003523", "regionId": "R2", "districtIds": ["LK-12"]},
+    {"id": "TM03", "name": "P. H. Buddika", "tmCode": "DSS003607", "regionId": "R2", "districtIds": ["LK-13", "LK-91", "LK-92"]},
+    {"id": "TM04", "name": "Lakmal Jayawansa", "tmCode": "DSS002161", "regionId": "R2", "districtIds": ["LK-21", "LK-22", "LK-23"]},
+    {"id": "TM05", "name": "L. P. Roshan", "tmCode": "DSS001587", "regionId": "R1", "districtIds": ["LK-31", "LK-32", "LK-33"]},
+    {"id": "TM06", "name": "Nalaka Kumara", "tmCode": "DSS006135", "regionId": "R1", "districtIds": ["LK-61", "LK-62"]},
+    {"id": "TM07", "name": "Manoj Lakshitha", "tmCode": "DSS008983", "regionId": "R1", "districtIds": ["LK-41", "LK-42", "LK-43", "LK-44", "LK-45"]},
+    {"id": "TM08", "name": "Thusitha Priyankara", "tmCode": "DSS002253", "regionId": "R1", "districtIds": ["LK-51", "LK-52", "LK-53"]},
+    {"id": "TM09", "name": "Imesh Dasanayaka", "tmCode": "DSS008138", "regionId": "R1", "districtIds": ["LK-71", "LK-72"]},
+    {"id": "TM10", "name": "Nelson Kumara", "tmCode": "DSS002220", "regionId": "R1", "districtIds": ["LK-81", "LK-82"]}
+  ],
+  "wholesalePages": [
+    {"subChannelId": "mbo", "title": "MBO", "manager": "Madhushan Adithya", "role": "SM", "managerEpf": "DSS008756"},
+    {"subChannelId": "institutional", "title": "Institutional Sales", "manager": "Ruvini Wadasinghe", "role": "SM", "managerEpf": "DSS007447"}
+  ]
+}
