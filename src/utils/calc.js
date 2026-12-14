@@ -8,15 +8,15 @@ export const toNumber = (value) => {
 
 // Achievement %: actual / target. No target means "not available" (null)
 export const pct = (actual, target) =>
-  target > 0 ? Math.round((actual / target) * 100) : null;
+  target > 0 ? Math.round((actual / target) * 1000) / 10 : null;
 
 // Growth % against last year (one decimal). No last year means 0
 export const growth = (actual, last) =>
   last > 0 ? Math.round(((actual - last) / last) * 1000) / 10 : 0;
 
-// green >= 100, yellow >= 90, red below that, na = no target
+// green >= 100, yellow >= 95, red below that, na = no target
 export const statusOf = (p) =>
-  p == null ? 'na' : p >= 100 ? 'green' : p >= 90 ? 'yellow' : 'red';
+  p == null ? 'na' : p >= 100 ? 'green' : p >= 95 ? 'yellow' : 'red';
 
 export const sumOf = (rows, key) => rows.reduce((total, r) => total + (r[key] || 0), 0);
 
@@ -61,7 +61,7 @@ export const plannedToDate = (monthTarget, w) =>
 
 // Run rate %. No planned target means "not available" (null)
 export const runRatePct = (actual, planned) =>
-  planned > 0 ? Math.round((actual / planned) * 100) : null;
+  planned > 0 ? Math.round((actual / planned) * 1000) / 10 : null;
 
 // up = on or above the plan (100 or more), down = behind, na = not available
 export const trendOf = (rate) => (rate == null ? 'na' : rate >= 100 ? 'up' : 'down');

@@ -172,20 +172,19 @@ export async function getSiteTemplate({ period, year, month }) {
 // MBO and Institutional pages: numbers from the sub-channel API (556-500 / 558-500),
 // manager from employees.json, rows = whatever the API returns for that sub-channel
 export async function getSitePages({ period, year, month }) {
-  const [{ cells, errors }, pages] = await Promise.all([
-    loadCells({ period, year, month }),
-    masters.getWholesalePages(),
-  ]);
-  return pages.map(({ subChannelId, ...page }) => {
-    const own = cells.filter((c) => c.subChannelId === subChannelId);
+  const pages = await masters.getWholesalePages();
+  return Promise.all(pages.map(async ({ subChannelId, managerEpf, ...page }) => {
+    const rows = await loadRows(
+      (q) => api.getTmSite({ tmCode: managerEpf, ...q }),
+      { period, year, month },
+    ).catch(() => []);
     return {
-      id: subChannelId, subChannelId, ...page,
+      id: subChannelId, subChannelId, managerEpf, ...page,
       period, year, month,
-      ...summarize(own),
-      sites: own
-        .map((c) => ({ code: c.code, name: c.tmName ?? c.name, ...summarize([c]) }))
+      ...summarize(rows),
+      sites: rows
+        .map((r) => ({ code: r.code, name: r.name, ...summarize([r]) }))
         .sort(byValuePct),
-      errors: errors.filter((e) => e.subChannelId === subChannelId),
     };
-  });
+  }));
 }
