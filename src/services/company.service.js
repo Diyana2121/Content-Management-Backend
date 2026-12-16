@@ -15,7 +15,8 @@ export async function getOverview({ period, year, month }) {
   ]);
   return {
     period, year, month,
-    retail: { ...company.retail, overall: overallFromMonthly(retail, { period, year, month }) },
+    // retail uses the weekday + weekend run rate, wholesale the weekday one
+    retail: { ...company.retail, overall: overallFromMonthly(retail, { period, year, month, mode: 'retail' }) },
     wholesale: { ...company.wholesale, overall: overallFromMonthly(wholesale, { period, year, month }) },
   };
 }

@@ -45,19 +45,58 @@ const countWeekdays = (from, to) => {
   return n;
 };
 
-// total = weekdays of the month, elapsed = weekdays gone so far (today counts).
-// A finished month has elapsed = total, a month that has not started has elapsed = 0.
+// the last day counted: tomorrow's start (so today counts), capped to the month
+const countUpTo = ({ year, month }, today) => {
+  const start = new Date(year, month - 1, 1);
+  const end = new Date(year, month, 1);
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  return tomorrow >= end ? end : tomorrow > start ? tomorrow : start;
+};
+
+// WHOLESALE: total = weekdays of the month, elapsed = weekdays gone so far (today counts).
 export const monthWeekdays = ({ year, month }, today = new Date()) => {
   const start = new Date(year, month - 1, 1);
-  const end = new Date(year, month, 1);                     // 1st day of the next month
-  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-  const upTo = tomorrow >= end ? end : tomorrow > start ? tomorrow : start;
-  return { total: countWeekdays(start, end), elapsed: countWeekdays(start, upTo) };
+  const end = new Date(year, month, 1);
+  return { total: countWeekdays(start, end), elapsed: countWeekdays(start, countUpTo({ year, month }, today)) };
+};
+
+// RETAIL: weekdays AND weekends of the month, and how many of each are gone
+const countWeekends = (from, to) => {
+  let n = 0;
+  for (const d = new Date(from); d < to; d.setDate(d.getDate() + 1)) if (!isWeekday(d)) n++;
+  return n;
+};
+export const monthDays = ({ year, month }, today = new Date()) => {
+  const start = new Date(year, month - 1, 1);
+  const end = new Date(year, month, 1);
+  const upTo = countUpTo({ year, month }, today);
+  return {
+    weekdays: { total: countWeekdays(start, end), elapsed: countWeekdays(start, upTo) },
+    weekends: { total: countWeekends(start, end), elapsed: countWeekends(start, upTo) },
+  };
 };
 
 // What should have been achieved by now: daily target x weekdays so far
 export const plannedToDate = (monthTarget, w) =>
   w.total > 0 ? (monthTarget / w.total) * w.elapsed : 0;
+
+// RETAIL: 70% of the target belongs to the weekdays, 30% to the weekends
+export const WEEKDAY_SHARE = 0.7;
+export const plannedToDateRetail = (monthTarget, d) => {
+  const weekdayDaily = d.weekdays.total > 0 ? (monthTarget * WEEKDAY_SHARE) / d.weekdays.total : 0;
+  const weekendDaily = d.weekends.total > 0 ? (monthTarget * (1 - WEEKDAY_SHARE)) / d.weekends.total : 0;
+  return weekdayDaily * d.weekdays.elapsed + weekendDaily * d.weekends.elapsed;
+};
+
+// picks the right formula: mode 'retail' or (default) wholesale. Returns target -> planned to date
+const plannerFor = (mode, { year, month }) => {
+  if (mode === 'retail') {
+    const d = monthDays({ year, month });
+    return (monthTarget) => plannedToDateRetail(monthTarget, d);
+  }
+  const w = monthWeekdays({ year, month });
+  return (monthTarget) => plannedToDate(monthTarget, w);
+};
 
 // Run rate %. No planned target means "not available" (null)
 export const runRatePct = (actual, planned) =>
@@ -70,12 +109,12 @@ export const trendOf = (rate) => (rate == null ? 'na' : rate >= 100 ? 'up' : 'do
 //   MTD: daily target x weekdays so far
 //   YTD: past months' targets + this month's plan so far
 // monthRow = the same row read with period=mtd (YTD only: it holds this month's own target)
-export const addPlan = (row, { period, year, month }, monthRow = row) => {
-  const w = monthWeekdays({ year, month });
+export const addPlan = (row, { period, year, month, mode }, monthRow = row) => {
+  const planned = plannerFor(mode, { year, month });
   const plan = (key) =>
     period === 'mtd'
-      ? plannedToDate(row[key], w)
-      : row[key] - monthRow[key] + plannedToDate(monthRow[key], w);
+      ? planned(row[key])
+      : row[key] - monthRow[key] + planned(monthRow[key]);
   return { ...row, valPlanned: plan('valTarget'), volPlanned: plan('volTarget') };
 };
 
@@ -109,7 +148,7 @@ export const summarize = (rows) => {
 
 // main-channel-monthly-wise answer -> the overall KPIs with growth.
 // MTD = the requested month's row, YTD = all the months added together.
-export const overallFromMonthly = (answer, { period, year, month }) => {
+export const overallFromMonthly = (answer, { period, year, month, mode }) => {
   const months = answer.data.map((r) => ({
     month: Number(r.month),
     valTarget: toNumber(r.target),
@@ -126,13 +165,13 @@ export const overallFromMonthly = (answer, { period, year, month }) => {
   const volLastYear = sumOf(rows, 'volLastYear');
 
   // run rate: MTD plan = this month only, YTD plan = past months' targets + this month's plan so far
-  const w = monthWeekdays({ year, month });
+  const planned = plannerFor(mode, { year, month });
   const current = months.find((r) => r.month === month) ?? { valTarget: 0, volTarget: 0 };
   const past = period === 'mtd' ? [] : months.filter((r) => fyIndex(r.month) < fyIndex(month));
-  const planned = (key) => sumOf(past, key) + plannedToDate(current[key], w);
+  const plannedSum = (key) => sumOf(past, key) + planned(current[key]);
 
-  const valRunRate = runRatePct(t.valActual, planned('valTarget'));
-  const volRunRate = runRatePct(t.volActual, planned('volTarget'));
+  const valRunRate = runRatePct(t.valActual, plannedSum('valTarget'));
+  const volRunRate = runRatePct(t.volActual, plannedSum('volTarget'));
   return {
     ...t,
     valRunRate, valTrend: trendOf(valRunRate),

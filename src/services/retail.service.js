@@ -25,7 +25,7 @@ async function loadTerritorySites(territory, params, showroomByCode) {
   if (!territory.tmCode) return []; // EPF not known yet
   const rows = await loadRows(
     (q) => api.getTmSite({ tmCode: territory.tmCode, ...q }),
-    params
+    { ...params, mode: 'retail' } // retail run rate = weekdays + weekends
   );
   const ownDistrict = territory.districtIds.length === 1 ? territory.districtIds[0] : null;
     // every showroom of the Special Sales territory is in the Special Sales channel
@@ -90,7 +90,7 @@ export async function getSummary({ period, year, month }) {
 
   return {
     period, year, month,
-    overall: overallFromMonthly(monthly, { period, year, month }),
+    overall: overallFromMonthly(monthly, { period, year, month, mode: 'retail' }),
     channels: channelRows,
     territories: territoryRows,
     // showrooms missing from src/data/showroom.js (add them there: code, channel, district)
