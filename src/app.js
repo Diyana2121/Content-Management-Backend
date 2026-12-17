@@ -14,7 +14,7 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-app.use('/api', routes);
+app.use('/api/prod', routes);
 
 app.use(notFound);
 app.use(errorHandler);
