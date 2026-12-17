@@ -28,6 +28,8 @@ export const normalizeRow = (row) => ({
   valActual: toNumber(row.achievement),
   volTarget: toNumber(row.target_qty),
   volActual: toNumber(row.achievement_qty),
+  valPctApi: row.achievement_percentage == null ? null : toNumber(row.achievement_percentage),
+  volPctApi: row.achievement_qty_percentage == null ? null : toNumber(row.achievement_qty_percentage),
 });
 
 /* ---------------- RUN RATE ---------------- */
@@ -127,8 +129,11 @@ export const summarize = (rows) => {
   const valActual = sumOf(rows, 'valActual');
   const volTarget = sumOf(rows, 'volTarget');
   const volActual = sumOf(rows, 'volActual');
-  const valPct = pct(valActual, valTarget);
-  const volPct = pct(volActual, volTarget);
+ // ONE row (a site): use the API's own %. Many rows (a total): calculate from the sums.
+  const one = rows.length === 1 ? rows[0] : null;
+  const round1 = (n) => Math.round(n * 10) / 10;
+  const valPct = one && one.valPctApi != null && valTarget > 0 ? round1(one.valPctApi) : pct(valActual, valTarget);
+  const volPct = one && one.volPctApi != null && volTarget > 0 ? round1(one.volPctApi) : pct(volActual, volTarget);
   // run rate = actual / what the plan says should be done by now (rows made by addPlan)
   const valRunRate = runRatePct(valActual, sumOf(rows, 'valPlanned'));
   const volRunRate = runRatePct(volActual, sumOf(rows, 'volPlanned'));
