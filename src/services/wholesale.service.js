@@ -51,7 +51,7 @@ async function loadCells({ period, year, month }) {
     }
     r.value.forEach((cell) => {
       const tm = tmByCode.get(cell.code);
-      if (!tm) unknownTmCodes.add(cell.code);
+      if (!tm && !cell.lastYearOnly) unknownTmCodes.add(cell.code);
       cells.push({ ...cell, tmId: tm?.id, regionId: tm?.regionId ?? null, tmName: tm?.name ?? null, subChannelId: sc.id });
     });
   });
@@ -127,9 +127,9 @@ export async function getTmDetail(tmId, { period, year, month }) {
   ]);
   const cells = all.filter((c) => c.tmId === tmId);
   const sites = siteRows
-    .sort((a, b) => b.valActual - a.valActual)
-    .map((s) => ({ code: s.code, name: s.name, ...summarize([s]) }));
-
+  .filter((s) => !s.lastYearOnly)
+  .sort((a, b) => b.valActual - a.valActual)
+  .map((s) => ({ code: s.code, name: s.name, ...summarize([s]) }));
   // site code -> sub-channel, then put each site under its sub-channel card
   const subChannelOf = new Map(siteMaster.map((s) => [s.code, s.subChannelId]));
   const cards = subChannelCards(subChannels, cells).map((card) => ({
@@ -183,6 +183,7 @@ export async function getSitePages({ period, year, month }) {
       period, year, month,
       ...summarize(rows),
       sites: rows
+        .filter((r) => !r.lastYearOnly)
         .map((r) => ({ code: r.code, name: r.name, ...summarize([r]) }))
         .sort(byValuePct),
     };

@@ -95,7 +95,7 @@ export async function getSummary({ period, year, month }) {
     territories: territoryRows,
     // showrooms missing from src/data/showroom.js (add them there: code, channel, district)
     unmappedSites: sites
-      .filter((s) => !s.channelId)
+      .filter((s) => !s.channelId && !s.lastYearOnly)
       .map((s) => ({ territoryId: s.territoryId, code: s.code, name: s.name })),
     errors,
   };
@@ -123,13 +123,13 @@ export async function getTerritoryDetail(territoryId, { period, year, month }) {
         id: c.id,
         name: c.name,
         ...summarize(own),
-        sites: own.sort((a, b) => b.valActual - a.valActual).map(siteCard),
+        sites: own.filter((s) => !s.lastYearOnly).sort((a, b) => b.valActual - a.valActual).map(siteCard),
       };
     })
     .filter(Boolean);
 
   // mini map: each district coloured by the average of its volume and value %
-  const districtIds = [...new Set(sites.map((s) => s.districtId).filter(Boolean))];
+  const districtIds = [...new Set(sites.filter((s) => !s.lastYearOnly).map((s) => s.districtId).filter(Boolean))];
   const districts = districtIds.map((districtId) => {
     const s = summarize(sites.filter((x) => x.districtId === districtId));
     const mapPct = s.volPct == null || s.valPct == null ? null : (s.volPct + s.valPct) / 2;
@@ -145,7 +145,7 @@ export async function getTerritoryDetail(territoryId, { period, year, month }) {
     channels: channelCards,
     districts,
     // showrooms whose code is not in the showroom master yet
-    unclassifiedSites: sites.filter((s) => !s.channelId).map(siteCard),
+    unclassifiedSites: sites.filter((s) => !s.channelId && !s.lastYearOnly).map(siteCard),
   };
 }
 
@@ -157,7 +157,7 @@ export async function getShowroomTemplate({ period, year, month }) {
   const known = new Set(raw.map((s) => s.code));
   const added = new Map();
   sites.forEach((s) => {
-    if (known.has(s.code) || added.has(s.code)) return;
+    if (s.lastYearOnly || known.has(s.code) || added.has(s.code)) return;
     added.set(s.code, {
       code: s.code, name: s.name,
       channelId: s.channelId ?? '?', districtId: s.districtId ?? null,

@@ -21,7 +21,7 @@ export async function loadRows(fetch, { period, year, month, mode }) {
   const monthByCode = byCode(monthAnswer);
   const lastByCode = byCode(lastAnswer);
 
-  return answer.data.map((r) => {
+  const rows = answer.data.map((r) => {
     const row = normalizeRow(r);
     const monthRow = monthByCode.get(row.code) ?? { valTarget: 0, volTarget: 0 };
     const last = lastByCode.get(row.code); // the same site / TM last year, matched by code
@@ -31,4 +31,19 @@ export async function loadRows(fetch, { period, year, month, mode }) {
       volLastYear: last?.volActual ?? 0,
     };
   });
+
+  // Sites that sold last year but are not in this year's answer (closed, moved to another TM...)
+  // must still be in last year's total. They have no numbers this year, so they only add last year.
+  const thisYear = new Set(rows.map((r) => r.code));
+  const lastYearOnly = [...lastByCode.values()]
+    .filter((l) => !thisYear.has(l.code))
+    .map((l) => ({
+      code: l.code, name: l.name,
+      valTarget: 0, valActual: 0, volTarget: 0, volActual: 0,
+      valPlanned: 0, volPlanned: 0,
+      valLastYear: l.valActual, volLastYear: l.volActual,
+      lastYearOnly: true, // lists must skip these rows (see the services)
+    }));
+
+  return [...rows, ...lastYearOnly];
 }

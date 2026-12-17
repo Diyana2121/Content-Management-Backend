@@ -141,7 +141,7 @@ export const summarize = (rows) => {
   const valLastYear = sumOf(rows, 'valLastYear');
   const volLastYear = sumOf(rows, 'volLastYear');
   return {
-    count: rows.length,
+    count: rows.filter((r) => !r.lastYearOnly).length, // sites that only existed last year are not counted
     valTarget, valActual, valPct, valStatus: statusOf(valPct),
     volTarget, volActual, volPct, volStatus: statusOf(volPct),
     valRunRate, valTrend: trendOf(valRunRate),
