@@ -1,7 +1,7 @@
 import masters from '../repositories/masters.repository.js';
 import api from '../repositories/api.repository.js';
 import {loadRows} from '../services/rows.js'
-import { normalizeRow, summarize, overallFromMonthly, byValuePct } from '../utils/calc.js';
+import { summarize, overallFromMonthly, byValuePct } from '../utils/calc.js';
 import { jsonLines } from '../utils/json.js';
 
 export async function getRegions() {
@@ -22,8 +22,8 @@ export async function getSubChannels() {
 
 /* ---------- helpers ---------- */
 
-// sub-channel-tm gives ONE ROW PER TM for a sub-channel. Reading all 4 sub-channels gives a
-// "cell" for every TM x sub-channel, and every total (TM, region, sub-channel) is a sum of cells.
+// sub-channel-tm gives one row per TM. Reading the 4 sub-channels gives a "cell" for every
+// TM x sub-channel, and every total (TM, region, sub-channel) is a sum of cells.
 async function loadCells({ period, year, month }) {
   const [subChannels, tms] = await Promise.all([
     masters.getWholesaleSubChannels(),
@@ -72,7 +72,6 @@ const tmRow = (tm, cells) => ({
 
 /* ---------- endpoints ---------- */
 
-// Wholesale MTD / YTD summary: overall KPIs, sub-channels, regions and all TMs
 export async function getSummary({ period, year, month }) {
   const [monthly, data, regions] = await Promise.all([
     api.getMainChannelMonthly({ channel: 500, year, month }),
@@ -95,7 +94,6 @@ export async function getSummary({ period, year, month }) {
   };
 }
 
-// One region: its KPIs, sub-channel cards and TMs
 export async function getRegionDetail(regionId, { period, year, month }) {
   const regions = await masters.getWholesaleRegions();
   const region = regions.find((r) => r.id === regionId);
@@ -114,7 +112,7 @@ export async function getRegionDetail(regionId, { period, year, month }) {
   };
 }
 
-// One TM: KPIs, sub-channel cards (sub-channel-tm) and the TM's own sites (tm-site)
+// KPIs and sub-channel cards come from sub-channel-tm, the TM's own sites from tm-site
 export async function getTmDetail(tmId, { period, year, month }) {
   const tms = await masters.getWholesaleTms();
   const tm = tms.find((t) => t.id === tmId);
@@ -130,7 +128,9 @@ export async function getTmDetail(tmId, { period, year, month }) {
   .filter((s) => !s.lastYearOnly)
   .sort((a, b) => b.valActual - a.valActual)
   .map((s) => ({ code: s.code, name: s.name, ...summarize([s]) }));
-  // site code -> sub-channel, then put each site under its sub-channel card
+
+
+  // each site goes under its sub-channel card (site code -> sub-channel)
   const subChannelOf = new Map(siteMaster.map((s) => [s.code, s.subChannelId]));
   const cards = subChannelCards(subChannels, cells).map((card) => ({
     ...card,
@@ -143,13 +143,13 @@ export async function getTmDetail(tmId, { period, year, month }) {
     ...summarize(cells),
     subChannels: cards,
     sites,
-    // sites that are not in wholesaleSites.js yet
+    // sites that are not in wholesale-sites.json yet
     unclassifiedSites: sites.filter((s) => !subChannelOf.has(s.code)).map(({ code, name }) => ({ code, name })),
     errors,
   };
 }
 
-// The whole new wholesale-sites.json: the rows already there + every TM site that is not in it yet
+// The whole new wholesale-sites.json: existing rows + every TM site not in it yet (sub-channel '?')
 export async function getSiteTemplate({ period, year, month }) {
   const [tms, raw] = await Promise.all([masters.getWholesaleTms(), masters.getWholesaleSitesRaw()]);
   const known = new Set(raw.map((s) => s.code));
@@ -169,8 +169,7 @@ export async function getSiteTemplate({ period, year, month }) {
   return jsonLines([...raw, ...added.values()]);
 }
 
-// MBO and Institutional pages: numbers from the sub-channel API (556-500 / 558-500),
-// manager from employees.json, rows = whatever the API returns for that sub-channel
+// MBO and Institutional pages: the sites of each page's manager (tm-site with the manager's EPF)
 export async function getSitePages({ period, year, month }) {
   const pages = await masters.getWholesalePages();
   return Promise.all(pages.map(async ({ subChannelId, managerEpf, ...page }) => {

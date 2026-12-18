@@ -1,8 +1,7 @@
-// The real target APIs. Services never call fetch themselves - only this file does.
-// If an API changes (new parameters, new URL, new key), this is the only file to edit.
+// The only file that calls the real target APIs. If an API changes, edit it here.
 import env from '../config/env.js';
 
-// answers are kept for a few minutes, and an old answer is still used if the API is down
+// answers are reused for cacheSeconds; the last answer is used if the API is down
 const cache = new Map();
 
 async function get(path, query) {
@@ -35,15 +34,14 @@ async function get(path, query) {
 const two = (n) => String(n).padStart(2, '0');
 
 export default {
-  // main channel by month, from the start of the financial year. 501 = retail, 500 = wholesale
+  // 501 = retail, 500 = wholesale
   getMainChannelMonthly: ({ channel, year, month }) =>
     get('/api/prod/target/main-channel-monthly-wise', { main_channel: channel, year, month }),
 
-  // one TM's sites (retail showrooms or wholesale sites)
   getTmSite: ({ tmCode, period, year, month }) =>
     get('/api/prod/target/tm-site', { tm_code: tmCode, year, month: two(month), period }),
 
-  // one sub-channel, one row per TM (the row "code" is the TM's EPF)
+  // one row per TM (the row code is the TM's EPF)
   getSubChannelTm: ({ subChannel, period, year, month }) =>
     get('/api/prod/target/sub-channel-tm', { sub_channel: subChannel, year, month: two(month), period }),
 };

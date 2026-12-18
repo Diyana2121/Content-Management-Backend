@@ -1,17 +1,17 @@
 import masters from '../repositories/masters.repository.js';
 import api from '../repositories/api.repository.js';
-import {loadRows} from '../services/rows.js'
-import { normalizeRow, summarize, statusOf, overallFromMonthly, byValuePct } from '../utils/calc.js';
+import { loadRows } from './rows.js';
+import { summarize, statusOf, overallFromMonthly, byValuePct } from '../utils/calc.js';
 import { jsonLines } from '../utils/json.js';
 
-// Territory 11 is Special Sales: its showrooms are all in the Special Sales channel,
-// and it is not one of the 10 geographic territories on the Retail summary.
 const SPECIAL_SALES_ID = 'T11';
 
-// territory list for the frontend (the EPF is internal)
+// Sites left out of every retail number 
+const EXCLUDED_SITE_CODES = new Set(['53803']); // RA-INSTITUTIONAL SALES
+
 export async function getTerritories() {
   const territories = await masters.getRetailTerritories();
-  return territories.map(({ tmCode, ...rest }) => rest);
+  return territories.map(({ tmCode, ...rest }) => rest); // the EPF is internal
 }
 
 export async function getChannels() {
@@ -20,17 +20,16 @@ export async function getChannels() {
 
 /* ---------- helpers ---------- */
 
-// One TM's showrooms, each one with its channel and district from the showroom master
+// One TM's showrooms, each with its channel and district from the showroom master
 async function loadTerritorySites(territory, params, showroomByCode) {
-  if (!territory.tmCode) return []; // EPF not known yet
+  if (!territory.tmCode) return [];
   const rows = await loadRows(
     (q) => api.getTmSite({ tmCode: territory.tmCode, ...q }),
-    { ...params, mode: 'retail' } // retail run rate = weekdays + weekends
+    { ...params, mode: 'retail' }
   );
   const ownDistrict = territory.districtIds.length === 1 ? territory.districtIds[0] : null;
-    // every showroom of the Special Sales territory is in the Special Sales channel
   const ownChannel = territory.id === SPECIAL_SALES_ID ? 'specialSale' : null;
-  return rows.map((site) => {
+  return rows.filter((site) => !EXCLUDED_SITE_CODES.has(site.code)).map((site) => {
     const info = showroomByCode.get(site.code);
     return {
       ...site,
@@ -41,7 +40,7 @@ async function loadTerritorySites(territory, params, showroomByCode) {
   });
 }
 
-// All territories. One failing TM does not stop the others - it is listed in "errors".
+// All territories. One failing TM does not stop the others
 async function loadAllSites(params) {
   const [territories, showrooms] = await Promise.all([
     masters.getRetailTerritories(),
@@ -63,7 +62,6 @@ async function loadAllSites(params) {
 
 /* ---------- endpoints ---------- */
 
-// Retail MTD / YTD summary: overall KPIs + channels + the 10 territories
 export async function getSummary({ period, year, month }) {
   const [monthly, channels, { territories, sites, errors }] = await Promise.all([
     api.getMainChannelMonthly({ channel: 501, year, month }),
@@ -71,13 +69,13 @@ export async function getSummary({ period, year, month }) {
     loadAllSites({ period, year, month }),
   ]);
 
+  // the Special Sales card only counts Territory 11's showrooms
   const channelRows = channels.map((c) => ({
     id: c.id,
     name: c.name,
     ...summarize(sites.filter((s) => s.channelId === c.id && (c.id !== 'specialSale' || s.territoryId === SPECIAL_SALES_ID))),
   }));
 
-  // only the 10 geographic territories (Special Sales is not one), best value % first
   const territoryRows = territories
     .filter((t) => t.id !== SPECIAL_SALES_ID)
     .map((t) => ({
@@ -93,7 +91,6 @@ export async function getSummary({ period, year, month }) {
     overall: overallFromMonthly(monthly, { period, year, month, mode: 'retail' }),
     channels: channelRows,
     territories: territoryRows,
-    // showrooms missing from src/data/showroom.js (add them there: code, channel, district)
     unmappedSites: sites
       .filter((s) => !s.channelId && !s.lastYearOnly)
       .map((s) => ({ territoryId: s.territoryId, code: s.code, name: s.name })),
@@ -101,7 +98,6 @@ export async function getSummary({ period, year, month }) {
   };
 }
 
-// One territory's page: KPIs, channel cards with their sites, and the map districts
 export async function getTerritoryDetail(territoryId, { period, year, month }) {
   const [territories, channels, showrooms] = await Promise.all([
     masters.getRetailTerritories(),
@@ -118,7 +114,7 @@ export async function getTerritoryDetail(territoryId, { period, year, month }) {
   const channelCards = channels
     .map((c) => {
       const own = sites.filter((s) => s.channelId === c.id);
-      if (!own.length) return null; // the territory has no site in this channel
+      if (!own.length) return null;
       return {
         id: c.id,
         name: c.name,
@@ -128,7 +124,6 @@ export async function getTerritoryDetail(territoryId, { period, year, month }) {
     })
     .filter(Boolean);
 
-  // mini map: each district coloured by the average of its volume and value %
   const districtIds = [...new Set(sites.filter((s) => !s.lastYearOnly).map((s) => s.districtId).filter(Boolean))];
   const districts = districtIds.map((districtId) => {
     const s = summarize(sites.filter((x) => x.districtId === districtId));
@@ -144,14 +139,10 @@ export async function getTerritoryDetail(territoryId, { period, year, month }) {
     ...summarize(sites),
     channels: channelCards,
     districts,
-    // showrooms whose code is not in the showroom master yet
     unclassifiedSites: sites.filter((s) => !s.channelId && !s.lastYearOnly).map(siteCard),
   };
 }
-
-
-// Paste-ready rows for src/data/showroom.js: every showroom the master does not know yet.
-// Replace each '?' with the channel (retail1 | retail2 | franchisee | factoryOutlets).
+ 
 export async function getShowroomTemplate({ period, year, month }) {
   const [{ sites }, raw] = await Promise.all([loadAllSites({ period, year, month }), masters.getShowroomsRaw()]);
   const known = new Set(raw.map((s) => s.code));

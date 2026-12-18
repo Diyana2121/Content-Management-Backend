@@ -1,17 +1,14 @@
 import { normalizeRow, addPlan } from '../utils/calc.js';
 
-// Reads one API call and returns clean rows that already include their plan (for the run rate).
-// fetch(period) must return the API answer for that period.
-// YTD also reads the MTD answer, because it holds this month's own target.
-// mode = 'retail' uses the weekday + weekend run rate; anything else uses the wholesale (weekday) one.
+// Reads an API call and returns clean rows with their plan (run rate) and last year (growth).
+// mode = 'retail' uses the retail run rate, anything elsethe wholesale one.
 export async function loadRows(fetch, { period, year, month, mode }) {
   const [answer, monthAnswer, lastAnswer] = await Promise.all([
-    fetch({ period, year, month }),                                      // this year
-    period === 'ytd' ? fetch({ period: 'mtd', year, month }) : null,     // this month's target (target)
-    fetch({ period, year: year - 1, month }).catch(() => null),          // last year: same call, year - 1
+    fetch({ period, year, month }),                                      
+    period === 'ytd' ? fetch({ period: 'mtd', year, month }) : null,     // YTD needs this month's own target
+    fetch({ period, year: year - 1, month }).catch(() => null),    // last year = same call, year - 1      
   ]);
 
-  // answer -> Map of code -> clean row
   const byCode = (list) =>
     new Map((list?.data ?? []).map((r) => {
       const row = normalizeRow(r);
@@ -32,8 +29,8 @@ export async function loadRows(fetch, { period, year, month, mode }) {
     };
   });
 
-  // Sites that sold last year but are not in this year's answer (closed, moved to another TM...)
-  // must still be in last year's total. They have no numbers this year, so they only add last year.
+  // Sites that sold last year but are not in this year's answer (closed, moved...) still count
+  // in last year's total. Lists must skip them (lastYearOnly).
   const thisYear = new Set(rows.map((r) => r.code));
   const lastYearOnly = [...lastByCode.values()]
     .filter((l) => !thisYear.has(l.code))
@@ -42,7 +39,7 @@ export async function loadRows(fetch, { period, year, month, mode }) {
       valTarget: 0, valActual: 0, volTarget: 0, volActual: 0,
       valPlanned: 0, volPlanned: 0,
       valLastYear: l.valActual, volLastYear: l.volActual,
-      lastYearOnly: true, // lists must skip these rows (see the services)
+      lastYearOnly: true, 
     }));
 
   return [...rows, ...lastYearOnly];

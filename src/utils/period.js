@@ -1,4 +1,4 @@
-// Reads ?period=mtd|ytd&year=2026&month=12 (defaults: mtd and today's month)
+// Reads ?period=mtd|ytd&year=2026&month=12 (defaults: mtd, current month)
 export function readPeriod(query) {
   const now = new Date();
   const period = String(query.period ?? 'mtd').toLowerCase();
@@ -12,7 +12,7 @@ export function readPeriod(query) {
   return { value: { period, year, month } };
 }
 
-// Controller helper: runs fn(value) with the parsed period, answers 400 when it is wrong
+// answers 400 when the period is wrong, otherwise runs handler with it
 export function withPeriod(handler) {
   return async (req, res) => {
     const { value, error } = readPeriod(req.query);
